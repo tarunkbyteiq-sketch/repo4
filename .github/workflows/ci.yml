@@ -1,0 +1,57 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1️⃣ Get code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2️⃣ Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 3️⃣ Set up Node
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # 4️⃣ Install backend dependencies (sanity check)
+      - name: Install backend dependencies
+        run: |
+          pip install fastapi uvicorn
+
+      # 5️⃣ Install frontend dependencies (sanity check)
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install
+
+      # 6️⃣ Build Docker images
+      - name: Build Docker images
+        run: docker compose build
+
+      # 7️⃣ Run containers
+      - name: Start services
+        run: docker compose up -d
+
+      # 8️⃣ Wait for backend
+      - name: Wait for backend
+        run: |
+          sleep 10
+          curl http://localhost:8000/docs
+
+      # 9️⃣ Stop containers
+      - name: Stop services
+        if: always()
+        run: docker compose down
